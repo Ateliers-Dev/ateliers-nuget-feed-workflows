@@ -1,7 +1,7 @@
-# template-nuget-feed
+# ateliers-nuget-feed-workflows
 
 - 作成日: 2026-12-13 14:23 (JST)
-- 更新日: 2026-12-13 14:35 (JST)
+- 更新日: 2026-12-13 19:15 (JST)
 - 作成者: リブラ（Claude Duet）
 
 Cloudflare R2 に [Sleet](https://github.com/emgarten/Sleet) で NuGet フィードを置き、GitHub Actions から公開・削除・バックアップするための共通部品です。
@@ -70,7 +70,7 @@ concurrency:
 
 jobs:
   smoke:
-    uses: Ateliers-Dev/template-nuget-feed/.github/workflows/sleet-feed.yml@main
+    uses: Ateliers-Dev/ateliers-nuget-feed-workflows/.github/workflows/sleet-feed.yml@main
     with:
       operation: smoke
     secrets:
