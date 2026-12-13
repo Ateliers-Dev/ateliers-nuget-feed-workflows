@@ -1,7 +1,7 @@
 # template-nuget-feed
 
 - 作成日: 2026-12-13 14:23 (JST)
-- 更新日: 2026-12-13 14:23 (JST)
+- 更新日: 2026-12-13 14:35 (JST)
 - 作成者: リブラ（Claude Duet）
 
 Cloudflare R2 に [Sleet](https://github.com/emgarten/Sleet) で NuGet フィードを置き、GitHub Actions から公開・削除・バックアップするための共通部品です。
@@ -18,7 +18,7 @@ Cloudflare R2 に [Sleet](https://github.com/emgarten/Sleet) で NuGet フィー
 
 ## しくみ
 
-- `.github/workflows/sleet-feed.yml` が reusable workflow です。フィード用リポジトリの workflow から `@v1` で呼びます。
+- `.github/workflows/sleet-feed.yml` が reusable workflow です。フィード用リポジトリの workflow から呼びます。
 - 中身の処理は `scripts/` の bash です。reusable workflow は自分と同じコミットの `scripts/` を取り出して使います。
 - 書き込みの資格情報は呼び出し元リポジトリの Environment `r2-production` にだけ置きます。main ブランチ以外からは使えません。
 - Sleet 8.0.0 を使います。S3 のロック（`.feedlock`）はバケット直下に1つで、同じバケットのフィードが共有します。8.0.0 は条件付き書き込みでロックを取るので、2つのフィードが同時に動いても壊れません。
@@ -70,10 +70,17 @@ concurrency:
 
 jobs:
   smoke:
-    uses: Ateliers-Dev/template-nuget-feed/.github/workflows/sleet-feed.yml@v1
+    uses: Ateliers-Dev/template-nuget-feed/.github/workflows/sleet-feed.yml@main
     with:
       operation: smoke
+    secrets:
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_PUBLIC_BASE_URI: ${{ secrets.R2_PUBLIC_BASE_URI }}
 ```
+
+Secret は Environment にしかありませんが、GitHub の仕様で名前を渡せば reusable workflow 側の Environment の値が使われます。別 owner からも呼べるように、`secrets: inherit` ではなく名前で渡します。
 
 ## 試験
 
@@ -86,4 +93,4 @@ bash tests/e2e-local.sh
 
 ## 版
 
-`v1` タグを呼び出し元が使います。互換性を壊す変更は `v2` として出します。
+今は呼び出し元が `@main` を参照しています。`v1` タグを作ったら `@v1` に切り替え、互換性を壊す変更は `v2` として出します。
