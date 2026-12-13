@@ -5,6 +5,7 @@
     <Version>1.2.3-alpha.1</Version>
     <Authors>Ateliers</Authors>
     <Description>template-nuget-feed の CI 用サンプル。</Description>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>

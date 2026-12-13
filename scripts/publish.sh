@@ -34,7 +34,11 @@ log "公開するバージョン: ${version}"
 
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
-dotnet pack "$project_path" --configuration Release --output "${work}/out" \
+# GeneratePackageOnBuild を使うプロジェクトでは pack だけだと dll が見つからない（NU5026）ため、
+# producer 側の CI と同じく build してから --no-build で pack する。
+dotnet build "$project_path" --configuration Release \
+  -p:Version="$version" -p:PackageVersion="$version" --nologo
+dotnet pack "$project_path" --configuration Release --no-build --output "${work}/out" \
   -p:Version="$version" -p:PackageVersion="$version" --nologo
 
 mkdir -p "${work}/push"
