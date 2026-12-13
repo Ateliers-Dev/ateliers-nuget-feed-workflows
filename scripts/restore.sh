@@ -13,6 +13,6 @@ check_sleet_version
 [ "$confirm" = "restore ${FEED_FOLDER}" ] || die "確認欄には restore ${FEED_FOLDER} と入れてください。"
 
 # sync は更新日時を比べて新しい側を残すため、戻すときは cp で全部上書きする。
-aws_r2 cp --recursive "s3://${FEED_BACKUP_BUCKET}/${FEED_FOLDER}/" "s3://${FEED_BUCKET}/${FEED_FOLDER}/"
+aws_r2 cp --recursive "s3://${FEED_BACKUP_BUCKET}/${FEED_FOLDER}/" "s3://${FEED_BUCKET}/${FEED_FOLDER}/" --only-show-errors
 validate_feed
 write_summary "### 復元" "" "- ${FEED_BACKUP_BUCKET}/${FEED_FOLDER}/ → ${FEED_BUCKET}/${FEED_FOLDER}/、検証に合格"
