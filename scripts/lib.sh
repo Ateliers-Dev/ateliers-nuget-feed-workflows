@@ -317,7 +317,7 @@ aws_r2() {
   AWS_DEFAULT_REGION=auto \
     AWS_REQUEST_CHECKSUM_CALCULATION=WHEN_REQUIRED \
     AWS_RESPONSE_CHECKSUM_VALIDATION=WHEN_REQUIRED \
-    aws s3 "$@" --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com" --only-show-errors
+    aws s3 "$@" --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
 }
 
 write_summary() {
