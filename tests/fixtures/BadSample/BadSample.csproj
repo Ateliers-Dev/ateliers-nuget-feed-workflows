@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <PackageId>Other.Feed.Bad</PackageId>
+    <Version>1.0.0</Version>
+    <Authors>Ateliers</Authors>
+    <Description>接頭辞が合わないので公開を拒否されるはずのサンプル。</Description>
+  </PropertyGroup>
+</Project>
