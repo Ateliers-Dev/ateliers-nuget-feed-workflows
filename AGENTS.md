@@ -1,7 +1,7 @@
 # エージェント向けの取り決め
 
 - 作成日: 2026-12-13 20:00 (JST)
-- 更新日: 2026-12-13 20:00 (JST)
+- 更新日: 2026-12-13 21:05 (JST)
 - 作成者: リブラ（Claude Duet）
 
 このリポジトリは、R2＋Sleet NuGet フィードの共通処理（reusable workflow `sleet-feed.yml` と `scripts/`）です。呼び出し側は Ateliers-Dev/ateliers-nuget-feed と Yuu503/atelier-yuu-nuget-feed で、どちらも `@v1` で参照しています。正となる仕様はこのリポジトリのソースコードで、旧正式設計（legacy-template-nuget-feed など）は証跡として残しているだけです。
@@ -34,4 +34,4 @@
 
 - 試験用 ID（`Ateliers.Feed.Smoke`、`AtelierYuu.Feed.Smoke`）の公開と削除は、Smoke test と復元の訓練で自由に行ってよい。
 - 実パッケージの削除、フィードの復元（operation `restore`）、バックアップ側の削除は、ユウさんに確かめてから行う。
-- 手元の PC から `sleet push` や `sleet delete` で書き込まない。直列化は Actions の concurrency と Sleet のロックで保っている。
+- 手元の PC から `sleet push` や `sleet delete` で書き込まない。直列化は Actions の concurrency と Sleet のロックで保っている。手元から削除するときは [ateliers-sleet-gui](https://github.com/Ateliers-Dev/ateliers-sleet-gui) を使う。GUI は SleetLib で同じ設定（`scripts/lib.sh` の S3 設定）を組み立て、Sleet のロックを取ってから書き込む。設定の形を変えるときは GUI 側も合わせる。
