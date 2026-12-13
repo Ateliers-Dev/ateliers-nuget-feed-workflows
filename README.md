@@ -1,7 +1,7 @@
 # ateliers-nuget-feed-workflows
 
 - 作成日: 2026-12-13 14:23 (JST)
-- 更新日: 2026-12-13 19:30 (JST)
+- 更新日: 2026-12-13 20:00 (JST)
 - 作成者: リブラ（Claude Duet）
 
 Cloudflare R2 に [Sleet](https://github.com/emgarten/Sleet) で NuGet フィードを置き、GitHub Actions から公開・削除・バックアップするための共通部品です。
@@ -93,4 +93,4 @@ bash tests/e2e-local.sh
 
 ## 版
 
-呼び出し元は `@v1` タグを参照します。main への修正を呼び出し元に届けるにはタグの更新が必要です。互換性を壊す変更は `v2` として出します。
+呼び出し元は `@v1` タグを参照します。main への修正は、固定タグ（`v1.0.1` など）と Release を作り、`v1` をそのコミットへ付け直したときに呼び出し元へ届きます。手順は [docs/release.md](docs/release.md)、エージェント向けの取り決めは [AGENTS.md](AGENTS.md) にあります。
