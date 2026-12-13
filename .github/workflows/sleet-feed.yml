@@ -3,6 +3,7 @@ name: Sleet feed
 # R2 + Sleet の NuGet フィードを操作する reusable workflow。
 # 呼び出し元のリポジトリに r2-production という Environment と、次の4つの Secret が必要です。
 #   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_PUBLIC_BASE_URI
+# 呼び出し元は secrets: でこの4つを名前で渡します（secrets: inherit は別 owner からは使えないため）。
 # フィードの場所（バケット、フォルダ、許可する ID の接頭辞）は呼び出し元の feed.config.json に書きます。
 
 on:
@@ -48,6 +49,17 @@ on:
         description: setup-dotnet に渡す SDK の版
         type: string
         default: 10.0.x
+    secrets:
+      # 呼び出し元は Environment r2-production にだけある Secret を名前で渡す。
+      # reusable workflow 側の job が environment を指定しているので、値は Environment から入る。
+      R2_ACCOUNT_ID:
+        required: false
+      R2_ACCESS_KEY_ID:
+        required: false
+      R2_SECRET_ACCESS_KEY:
+        required: false
+      R2_PUBLIC_BASE_URI:
+        required: false
 
 permissions:
   contents: read
