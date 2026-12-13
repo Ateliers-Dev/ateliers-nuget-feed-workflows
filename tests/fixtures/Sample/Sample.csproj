@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <PackageId>Ateliers.Feed.Sample</PackageId>
+    <Version>1.2.3-alpha.1</Version>
+    <Authors>Ateliers</Authors>
+    <Description>template-nuget-feed の CI 用サンプル。</Description>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+</Project>

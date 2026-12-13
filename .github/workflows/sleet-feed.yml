@@ -1,0 +1,149 @@
+name: Sleet feed
+
+# R2 + Sleet の NuGet フィードを操作する reusable workflow。
+# 呼び出し元のリポジトリに r2-production という Environment と、次の4つの Secret が必要です。
+#   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_PUBLIC_BASE_URI
+# フィードの場所（バケット、フォルダ、許可する ID の接頭辞）は呼び出し元の feed.config.json に書きます。
+
+on:
+  workflow_call:
+    inputs:
+      operation:
+        description: smoke / publish / delete / backup / restore / restore-drill
+        type: string
+        required: true
+      config-path:
+        description: 呼び出し元リポジトリ内の設定ファイル
+        type: string
+        default: feed.config.json
+      source-repository:
+        description: publish で取り出すリポジトリ（owner/name、公開リポジトリ）
+        type: string
+        default: ""
+      source-ref:
+        description: publish で取り出すブランチかタグ
+        type: string
+        default: ""
+      project:
+        description: publish で pack する csproj（リポジトリ内のパス）
+        type: string
+        default: ""
+      version:
+        description: publish の版。空なら csproj の版に -preview.<実行番号> を付ける
+        type: string
+        default: ""
+      package-id:
+        description: delete する ID
+        type: string
+        default: ""
+      package-version:
+        description: delete するバージョン
+        type: string
+        default: ""
+      confirm:
+        description: delete は ID@バージョン、restore は restore フォルダ名
+        type: string
+        default: ""
+      dotnet-version:
+        description: setup-dotnet に渡す SDK の版
+        type: string
+        default: 10.0.x
+
+permissions:
+  contents: read
+
+jobs:
+  feed:
+    name: ${{ inputs.operation }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: r2-production
+    env:
+      OPERATION: ${{ inputs.operation }}
+      FEED_MODE: r2
+      FEED_CONFIG: ${{ github.workspace }}/caller/${{ inputs.config-path }}
+      FEED_PUBLIC_BASE_URI: ${{ secrets.R2_PUBLIC_BASE_URI }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      SCRIPTS: ${{ github.workspace }}/template/scripts
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - name: 入力と Secret を確かめる
+        env:
+          SOURCE_REPOSITORY: ${{ inputs.source-repository }}
+          SOURCE_REF: ${{ inputs.source-ref }}
+          PROJECT: ${{ inputs.project }}
+          HAS_ACCESS_KEY: ${{ secrets.R2_ACCESS_KEY_ID != '' && secrets.R2_SECRET_ACCESS_KEY != '' }}
+        run: |
+          case "$OPERATION" in
+            smoke | publish | delete | backup | restore | restore-drill) ;;
+            *) echo "::error::operation は smoke / publish / delete / backup / restore / restore-drill のどれかです。"; exit 1 ;;
+          esac
+          missing=()
+          [ -n "$R2_ACCOUNT_ID" ] || missing+=(R2_ACCOUNT_ID)
+          [ -n "$FEED_PUBLIC_BASE_URI" ] || missing+=(R2_PUBLIC_BASE_URI)
+          [ "$HAS_ACCESS_KEY" = true ] || missing+=("R2_ACCESS_KEY_ID か R2_SECRET_ACCESS_KEY")
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Environment r2-production の Secret が足りません: ${missing[*]}"
+            exit 1
+          fi
+          case "$FEED_PUBLIC_BASE_URI" in
+            https://*/) ;;
+            *) echo "::error::R2_PUBLIC_BASE_URI は https:// で始まり / で終わる URL にしてください。"; exit 1 ;;
+          esac
+          if [ "$OPERATION" = publish ]; then
+            [[ "$SOURCE_REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "::error::source-repository は owner/name で指定してください。"; exit 1; }
+            [ -n "$SOURCE_REF" ] || { echo "::error::source-ref を指定してください。"; exit 1; }
+            [ -n "$PROJECT" ] || { echo "::error::project を指定してください。"; exit 1; }
+          fi
+
+      - name: 呼び出し元の設定を取り出す
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          path: caller
+          persist-credentials: false
+
+      - name: テンプレートのスクリプトを取り出す
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: template
+          persist-credentials: false
+
+      - name: 公開するソースを取り出す
+        if: inputs.operation == 'publish'
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          repository: ${{ inputs.source-repository }}
+          ref: ${{ inputs.source-ref }}
+          path: source
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@d4c94342e560b34958eacfc5d055d21461ed1c5d # v5.0.0
+        with:
+          dotnet-version: ${{ inputs.dotnet-version }}
+
+      - name: Sleet を入れる
+        run: dotnet tool install --global sleet --version 8.0.0
+
+      - name: ${{ inputs.operation }} を実行する
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          PROJECT: ${{ inputs.project }}
+          VERSION: ${{ inputs.version }}
+          PACKAGE_ID: ${{ inputs.package-id }}
+          PACKAGE_VERSION: ${{ inputs.package-version }}
+          CONFIRM: ${{ inputs.confirm }}
+          RUN_SUFFIX: ${{ github.run_id }}.${{ github.run_attempt }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          case "$OPERATION" in
+            smoke) bash "$SCRIPTS/smoke.sh" "1.0.0-smoke.${RUN_SUFFIX}" ;;
+            publish) bash "$SCRIPTS/publish.sh" "$GITHUB_WORKSPACE/source" "$PROJECT" "$VERSION" "$RUN_NUMBER" ;;
+            delete) bash "$SCRIPTS/delete.sh" "$PACKAGE_ID" "$PACKAGE_VERSION" "$CONFIRM" ;;
+            backup) bash "$SCRIPTS/backup.sh" ;;
+            restore) bash "$SCRIPTS/restore.sh" "$CONFIRM" ;;
+            restore-drill) bash "$SCRIPTS/restore-drill.sh" "1.0.0-drill.${RUN_SUFFIX}" ;;
+          esac
